@@ -1,0 +1,17 @@
+{
+  "name": "生活台账",
+  "short_name": "台账",
+  "description": "物资、衣柜、护肤、感悟 — 一个本地的日常台账",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8EDF0",
+  "theme_color": "#F8EDF0",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
