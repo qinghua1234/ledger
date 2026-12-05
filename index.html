@@ -1413,6 +1413,8 @@ body.modal-open{overflow:hidden}
 .days-pill[data-lv="watch"]{background:var(--warm-soft);color:#98762F}
 /* 保质期用暖桃色，跟「快补货」的土黄区分开，也更配粉底 */
 .days-pill[data-lv="exp"]{background:#FCEEE6;color:#A8613D}
+/* 囤货：中性灰，不抢眼也不像警告 */
+.days-pill[data-lv="stock"]{background:var(--surface-3);color:var(--text-2)}
 .days-pill[data-lv="low"]{background:var(--rose-soft);color:#B4574F}
 /* 用完/该补是警示，不跟主题色走，否则绿色主题里会显得像「没问题」 */
 .days-pill[data-lv="out"]{background:#FBEAE7;color:#A4584A}
@@ -1542,6 +1544,13 @@ body.modal-open{overflow:hidden}
 .sr-val{font-size:12px;color:var(--text-3);min-width:32px;text-align:right;font-variant-numeric:tabular-nums}
 
 /* ---------- 感悟页 ---------- */
+.mask-card{border-color:var(--accent-line)}
+.mask-recent{display:flex;flex-wrap:wrap;gap:6px}
+.mask-rec{
+  font-size:11.5px;color:var(--text-2);background:var(--surface-2);
+  border:1px solid var(--line);border-radius:999px;padding:3px 10px;
+}
+.mask-rec b{font-weight:600;color:var(--text-3);margin-right:5px;font-variant-numeric:tabular-nums}
 .jr-textarea{height:112px;min-height:112px;font-size:14.5px;line-height:1.75;resize:vertical}
 .jr-acts{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
 .jr-count{font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
@@ -1626,7 +1635,7 @@ body::before{
 .skin-open{flex:none;align-self:center;min-height:32px;height:32px;padding:0 13px;font-size:12px;border-radius:999px}
 
 /* 图标选择 */
-.emoji-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.emoji-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-height:118px;overflow-y:auto;padding-right:4px}
 .emoji-opt{
   width:32px;height:32px;border-radius:10px;border:1px solid var(--line);
   display:grid;place-items:center;font-size:16px;background:var(--surface);transition:.14s;
@@ -1859,6 +1868,7 @@ function normalize(o) {
         name: String(i.name || '未命名'),
         spec: String(i.spec || ''),
         emoji: String(i.emoji || ''),
+        stock: !!i.stock,
         qty: Math.max(0, num(i.qty)),
         unit: String(i.unit || '个'),
         min: Math.max(0, num(i.min)),
@@ -2082,6 +2092,7 @@ const QUEUE_DAYS = 30;
 function restockQueue(data, now, withinDays) {
   const limit = withinDays == null ? QUEUE_DAYS : withinDays;
   return supplyRows(data)
+    .filter(r => !r.item.stock)          // 囤货还没开始用，不进补货队列
     .map(r => ({ ...r, dl: daysLeft(r.item, data.supplies.log, now) }))
     .filter(r => r.dl.days !== null ? r.dl.days <= limit : ['out', 'low'].includes(supplyState(r.item)))
     .sort((a, b) => {
@@ -2089,6 +2100,27 @@ function restockQueue(data, now, withinDays) {
       const db = b.dl.days === null ? -1 : b.dl.days;
       return da - db;
     });
+}
+
+/* 分类里的显示顺序：在用的在前，囤货在后；各自内部保持手动排的顺序 */
+function orderedItems(cat) {
+  const arr = (cat && cat.items) || [];
+  return arr.filter(i => !i.stock).concat(arr.filter(i => i.stock));
+}
+
+/* 把某个物品在当前分类里上移/下移一位（跨过同组的相邻项） */
+function moveItem(data, itemId, dir) {
+  const hit = findSupply(data, itemId);
+  if (!hit) return false;
+  const list = hit.cat.items;
+  const group = list.filter(i => !!i.stock === !!hit.item.stock);
+  const gi = group.indexOf(hit.item);
+  const ti = gi + dir;
+  if (ti < 0 || ti >= group.length) return false;
+  const target = group[ti];
+  const a = list.indexOf(hit.item), b = list.indexOf(target);
+  list[a] = target; list[b] = hit.item;
+  return true;
 }
 
 /* ---------- 衣柜 ---------- */
@@ -2290,6 +2322,68 @@ function recapDates(now) {
   ];
 }
 
+/* ---------- 面膜节奏 ----------
+   面膜这种「一堆、同批次到期」的东西，光看还剩几片没用，
+   要看「按现在这个速度，到期会剩多少 / 每周至少用几片」。 */
+const MASK_RE = /面膜|泥膜|涂面膜|睡眠面膜/;
+function isMaskItem(item) {
+  return MASK_RE.test(String(item && item.name || '')) ||
+    String(item && item.emoji || '') === '🧖';
+}
+function maskStats(data, now) {
+  const n = now || new Date();
+  const today = fmtDate(n);
+  const rows = supplyRows(data).filter(r => isMaskItem(r.item));
+  const types = rows.length;
+  const pieces = rows.reduce((a, r) => a + Math.max(0, num(r.item.qty)), 0);
+
+  let lastExpiry = null;
+  rows.forEach(r => {
+    const ex = itemExpiry(r.item);
+    if (ex && (!lastExpiry || ex > lastExpiry)) lastExpiry = ex;
+  });
+  const daysLeft = lastExpiry ? diffDays(lastExpiry, today) : null;
+
+  const log = data.supplies.log || [];
+  const isMaskLog = l => MASK_RE.test(String(l.itemName || ''));
+  const since7 = fmtDate(addDays(n, -6));
+  const since30 = fmtDate(addDays(n, -29));
+  const sumOut = since => log
+    .filter(l => isMaskLog(l) && num(l.delta) < 0 && String(l.date) >= since)
+    .reduce((a, l) => a + Math.abs(num(l.delta)), 0);
+
+  const used7 = sumOut(since7);
+  const used30 = sumOut(since30);
+  const weeklyRate = used30 / 30 * 7;
+
+  const needPerWeek = (daysLeft !== null && daysLeft > 0)
+    ? pieces / (daysLeft / 7)
+    : null;
+
+  // 按最近 30 天的速度，到期时大概会剩多少
+  let willLeft = null;
+  if (daysLeft !== null && daysLeft > 0) {
+    const projected = weeklyRate / 7 * daysLeft;
+    willLeft = Math.max(0, pieces - projected);
+  }
+
+  const recent = log
+    .filter(l => isMaskLog(l) && num(l.delta) < 0)
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
+    .slice(0, 5)
+    .map(l => ({ date: l.date, name: l.itemName, qty: Math.abs(num(l.delta)) }));
+
+  let say;
+  if (!types) say = '';
+  else if (lastExpiry === null) say = '这些面膜还没填到期日，填上才能算节奏。';
+  else if (daysLeft < 0) say = `已经过期了，别再囤了。`;
+  else if (needPerWeek === null) say = '';
+  else if (used30 === 0) say = `最近 30 天一片都没用。还剩 ${daysLeft} 天，每周至少要用 ${needPerWeek.toFixed(1)} 片才用得完。`;
+  else say = `按最近 30 天每周 ${weeklyRate.toFixed(1)} 片的速度，到期时大概会剩 ${Math.round(willLeft)} 片；每周至少 ${needPerWeek.toFixed(1)} 片才用得完。`;
+
+  return { types, pieces, lastExpiry, daysLeft, needPerWeek, used7, used30, weeklyRate, willLeft, say, recent };
+}
+
 /* ---------- 测试出口 ---------- */
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
@@ -2297,10 +2391,11 @@ if (typeof module !== 'undefined' && module.exports) {
     SUPPLY_CATS, WARDROBE_CATS, UNITS, SEASONS, COLORS, RATE_WINDOW_DAYS, QUEUE_DAYS, EXPIRY_WARN_DAYS,
     SKINCARE_CATS, isSkincareCat, skincareRows, sortByExpiry,
     defaultData, normalize, supplyRows, findSupply, supplyState, STATE_TEXT,
-    itemRate, daysLeft, restockDate, pushLog, changeQty,
+    itemRate, daysLeft, restockDate, pushLog, changeQty, orderedItems, moveItem,
     isDateStr, itemExpiry, daysToExpiry, expiryQueue,
     monthKeyOf, monthStats, lastMonths,
     JOURNAL_MAX, journalList, addJournal, journalOn, shiftMonths, recapDates,
+    MASK_RE, isMaskItem, maskStats,
     supplyTotals, restockQueue, wardrobeRows, findWardrobe, wardrobeTotals,
     mergeData, toJSON, fromJSON, toCode, fromCode
   };
@@ -2510,7 +2605,12 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const ic = (n, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
 /* 每样东西可以有自己的图标；不选就跟着分类走 */
-const ITEM_EMOJIS = ['🧴', '💧', '🫙', '🧼', '🧻', '💄', '💋', '🌸', '🌿', '📄', '🧽', '🪥', '🩹', '💊', '🗑️', '🧺', '🍚', '🕯️'];
+const ITEM_EMOJIS = [
+  '📄', '🧻', '🧴', '🧼', '🧽', '🗑️', '🧺', '🧹', '🪣', '🧯',
+  '🍳', '🍚', '🥤', '🍵', '🥛', '🍬', '🧂', '🧊', '💊', '🩹',
+  '🪥', '🕯️', '🎒', '🌿', '🌸', '🌷', '🎁', '🐾',
+  '💧', '🫙', '🧖', '🪞', '💄', '💋', '💅', '🎀'
+];
 function itemEmoji(r) {
   return (r.item && r.item.emoji) || (r.cat && r.cat.emoji) || '📦';
 }
@@ -2530,6 +2630,19 @@ let saveTimer = null;
 let modalSubmit = null;
 let toastTimer = null;
 let statsRange = 6;          // 统计页显示几个月
+let installPrompt = null;    // Chrome 给的安装时机，有它才能弹安装框
+
+/* 浏览器认为「可安装」时会发这个事件；接住它，换成我们自己的按钮 */
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  if (page === 'settings') renderPage();
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  showToast('装好了，去桌面找「台账」');
+  if (page === 'settings') renderPage();
+});
 
 /* ===================== 存储 ===================== */
 function load() {
@@ -2759,9 +2872,12 @@ function renderAll() { applyTheme(); renderNav(); renderPage(); }
 /* ===================== 物资页 ===================== */
 function itemRow(r) {
   const it = r.item;
-  const dl = daysLeft(it, S.supplies.log);
+  const isStock = !!it.stock;
+  const dl = isStock ? { days: null, rate: 0, src: 'stock', daily: 0 } : daysLeft(it, S.supplies.log);
   let pill;
-  if (dl.days === null) {
+  if (isStock) {
+    pill = `<span class="days-pill" data-lv="stock">囤货</span>`;
+  } else if (dl.days === null) {
     pill = `<span class="days-pill" data-lv="none">天数未知</span>`;
   } else if (dl.days <= 0) {
     pill = `<span class="days-pill" data-lv="out">该补了</span>`;
@@ -2769,9 +2885,11 @@ function itemRow(r) {
     const lv = dl.days <= 7 ? 'low' : dl.days <= 14 ? 'watch' : 'ok';
     pill = `<span class="days-pill" data-lv="${lv}">还能用 ${dl.days} 天</span>`;
   }
-  const rateTxt = dl.rate > 0
-    ? `每月约 ${fmtQty(dl.rate)} ${esc(it.unit)}${dl.src === 'auto' ? '（估算）' : ''}`
-    : '每月用量未知';
+  const rateTxt = isStock
+    ? '囤着，等前面的用完再启用'
+    : (dl.rate > 0
+      ? `每月约 ${fmtQty(dl.rate)} ${esc(it.unit)}${dl.src === 'auto' ? '（估算）' : ''}`
+      : '每月用量未知');
 
   const dex = daysToExpiry(it);
   let expPill = '';
@@ -2795,8 +2913,9 @@ function itemRow(r) {
 }
 
 function catCard(c) {
-  const lowN = c.items.filter(i => ['out', 'low'].includes(supplyState(i))).length;
-  if (!c.items.length) {
+  const items = orderedItems(c);
+  const lowN = items.filter(i => !i.stock && ['out', 'low'].includes(supplyState(i))).length;
+  if (!items.length) {
     return `<section class="card sup-cat is-empty">
       <div class="card-h">
         <div class="card-title"><span class="emoji">${c.emoji}</span>${esc(c.name)} <span class="card-sub">还没有</span></div>
@@ -2804,13 +2923,14 @@ function catCard(c) {
       </div>
     </section>`;
   }
+  const stockN = items.filter(i => i.stock).length;
   return `<section class="card sup-cat">
     <div class="card-h">
       <div class="card-title"><span class="emoji">${c.emoji}</span>${esc(c.name)}
-        <span class="card-sub">${c.items.length} 样${lowN ? ` · ${lowN} 样要补` : ''}</span></div>
+        <span class="card-sub">${items.length} 样${lowN ? ` · ${lowN} 样要补` : ''}${stockN ? ` · ${stockN} 样囤货` : ''}</span></div>
       <button class="icon-btn" data-act="sup-add" data-cat="${c.id}" aria-label="往这里添加" type="button">${ic('plus')}</button>
     </div>
-    <div class="item-list">${c.items.map(it => itemRow({ item: it, cat: c })).join('')}</div>
+    <div class="item-list">${items.map(it => itemRow({ item: it, cat: c })).join('')}</div>
   </section>`;
 }
 
@@ -2848,7 +2968,7 @@ function renderSupplies() {
       <p class="empty-hint">先加几样家里常用的东西，填一下现在有多少、一个月大约用多少，就能算出还有几天该补。</p>
       <button class="btn btn-primary" data-act="sup-add" type="button">${ic('plus')}添加第一样</button>
       <button class="btn" data-act="sample" type="button">先看示例</button>
-    </section>` : S.supplies.cats.map(catCard).join('')}
+    </section>` : S.supplies.cats.filter(c => !isSkincareCat(c)).map(catCard).join('')}
     <section class="card add-cat-card">
       <button class="btn btn-ghost" data-act="cat-add" type="button">${ic('plus')}新增一个分类</button>
     </section>`;
@@ -2978,9 +3098,20 @@ function skinRow(r) {
   else if (ex <= EXPIRY_WARN_DAYS) pill = `<span class="days-pill" data-lv="exp">还剩 ${ex} 天</span>`;
   else pill = `<span class="days-pill" data-lv="ok">还剩 ${ex} 天</span>`;
 
-  const meta = opened
-    ? `开封 ${od} 天${od > 180 ? ' · 有点久了' : ''}`
-    : (ex === null ? '还没开封' : `还没开封 · ${fmtQty(it.qty)} ${esc(it.unit)}`);
+  const exDate = itemExpiry(it);
+  let meta;
+  if (opened) {
+    const parts = [`开封 ${od} 天`];
+    if (it.useAfterOpen) parts.push(`可用 ${it.useAfterOpen} 天`);
+    if (exDate && it.expiry) parts.push(`到期 ${exDate}`);
+    if (od > 180) parts.push('有点久了');
+    meta = parts.join(' · ');
+  } else {
+    const parts = ['还没开封'];
+    if (exDate) parts.push(`到期 ${exDate}`);
+    parts.push(`${fmtQty(it.qty)} ${esc(it.unit)}`);
+    meta = parts.join(' · ');
+  }
 
   return `<div class="item-row" data-act="sup-edit" data-id="${it.id}">
     <div class="item-ico">${itemEmoji(r)}</div>
@@ -2992,10 +3123,53 @@ function skinRow(r) {
   </div>`;
 }
 
+/* 面膜节奏卡：面膜是一批一批到期的，光看片数没用，要看速度 */
+function maskCard() {
+  const m = maskStats(S);
+  if (!m.types) return '';
+  const recentHTML = m.recent.length
+    ? `<div class="mask-recent">${m.recent.map(r =>
+      `<span class="mask-rec"><b>${r.date.slice(5)}</b>${esc(r.name)} ${fmtQty(r.qty)} 片</span>`).join('')}</div>`
+    : '';
+  return `<section class="card mask-card">
+    <div class="card-h">
+      <div class="card-title">${ic('spark')}面膜节奏 <span class="card-sub">${m.types} 种 · ${fmtQty(m.pieces)} 片</span></div>
+    </div>
+    <div class="stat-strip" style="margin-bottom:10px">
+      <div class="stat"><div class="v">${fmtQty(m.used7)}</div><div class="k">近 7 天用掉</div></div>
+      <div class="stat"><div class="v">${m.needPerWeek !== null ? m.needPerWeek.toFixed(1) : '—'}</div><div class="k">每周需要</div></div>
+      <div class="stat"><div class="v">${m.willLeft !== null ? Math.round(m.willLeft) : '—'}</div><div class="k">到期会剩</div></div>
+    </div>
+    <p class="sm-note" style="margin:0 0 10px">${esc(m.say)}</p>
+    ${recentHTML}
+  </section>`;
+}
+
+/* 面膜一行：一片一片用，没有「开封」，直接记「用一片」 */
+function maskRow(r) {
+  const it = r.item;
+  const ex = daysToExpiry(it);
+  let pill;
+  if (ex === null) pill = `<span class="days-pill" data-lv="none">没填到期日</span>`;
+  else if (ex < 0) pill = `<span class="days-pill" data-lv="out">已过期 ${-ex} 天</span>`;
+  else if (ex <= EXPIRY_WARN_DAYS) pill = `<span class="days-pill" data-lv="exp">还剩 ${ex} 天</span>`;
+  else pill = `<span class="days-pill" data-lv="ok">还剩 ${ex} 天</span>`;
+  return `<div class="item-row" data-act="sup-edit" data-id="${it.id}">
+    <div class="item-ico">${itemEmoji(r)}</div>
+    <div class="item-main">
+      <div class="item-name">${esc(it.name)}${it.spec ? `<span class="item-spec">${esc(it.spec)}</span>` : ''}</div>
+      <div class="item-meta"><span>剩 ${fmtQty(it.qty)} ${esc(it.unit)}${ex !== null ? ` · 到期 ${itemExpiry(it)}` : ''}</span>${pill}</div>
+    </div>
+    <button class="btn btn-sm skin-open" data-act="sup-minus" data-id="${it.id}" type="button">用一片</button>
+  </div>`;
+}
+
 function renderSkin() {
   const rows = skincareRows(S);
-  const opened = sortByExpiry(rows.filter(r => r.item.opened));
-  const unopened = sortByExpiry(rows.filter(r => !r.item.opened));
+  const maskRows = rows.filter(r => isMaskItem(r.item));
+  const rest = rows.filter(r => !isMaskItem(r.item));
+  const opened = sortByExpiry(rest.filter(r => r.item.opened));
+  const unopened = sortByExpiry(rest.filter(r => !r.item.opened));
   const exp30 = rows.filter(r => { const d = daysToExpiry(r.item); return d !== null && d >= 0 && d <= EXPIRY_WARN_DAYS; }).length;
   const expired = rows.filter(r => { const d = daysToExpiry(r.item); return d !== null && d < 0; }).length;
 
@@ -3007,18 +3181,27 @@ function renderSkin() {
     ${hint ? `<p class="sm-note" style="margin:10px 2px 0">${hint}</p>` : ''}
   </section>` : '';
 
+  const maskSection = maskRows.length ? `<section class="card sup-cat">
+    <div class="card-h">
+      <div class="card-title">面膜 <span class="card-sub">${maskRows.length} 种 · ${fmtQty(maskRows.reduce((a, r) => a + Math.max(0, num(r.item.qty)), 0))} 片</span></div>
+    </div>
+    <div class="item-list">${maskRows.map(maskRow).join('')}</div>
+    <p class="sm-note" style="margin:10px 2px 0">点「用一片」记一次消耗，上面那张节奏卡会跟着更新。</p>
+  </section>` : '';
+
   $('#page-skin').innerHTML = `
     <div class="stat-strip">
       <div class="stat"><div class="v">${rows.length}</div><div class="k">件护肤彩妆</div></div>
       <div class="stat"><div class="v">${exp30}</div><div class="k">30 天内到期</div></div>
       <div class="stat"><div class="v">${expired}</div><div class="k">已过期</div></div>
     </div>
+    ${maskCard()}
     ${rows.length === 0 ? `<section class="card empty-card">
       <p class="empty-title">还没有护肤和彩妆</p>
       <p class="empty-hint">这里会自动收到物资里「个护」和「彩妆」分类的东西。加一件时填上开封日和开封后能用多少天，就会按天数提醒。</p>
       <button class="btn btn-primary" data-act="skin-add" type="button">${ic('plus')}添加第一件</button>
       <button class="btn" data-act="sample" type="button">先看示例</button>
-    </section>` : `${section('在用', opened)}${section('还没开封', unopened, '开封时点右边的「开封」，之后按开封后可用天数算到期。')}`}
+    </section>` : `${maskSection}${section('在用', opened)}${section('囤着，还没开封', unopened, '点了「开封」之后按开封后可用天数算到期；没开封的按包装上的到期日算。')}`}
     <section class="card add-cat-card">
       <button class="btn btn-ghost" data-act="go-supplies" type="button">${ic('box')}去物资页管理全部分类</button>
     </section>`;
@@ -3141,6 +3324,14 @@ function renderSettings() {
 
   $('#page-settings').innerHTML = `
     <section class="card">
+      <div class="card-h"><div class="card-title">${ic('download')}装到桌面</div></div>
+      ${installPrompt
+        ? `<p class="sm-note" style="margin:0 0 12px">点下面的按钮，浏览器会弹出安装框；装好后桌面会出现「台账」图标。</p>
+           <button class="btn btn-primary btn-block" data-act="install-app" type="button">${ic('download')}装到手机桌面</button>`
+        : `<p class="sm-note" style="margin:0">当前没有可用的安装入口。用 <b>Chrome</b> 或 <b>Edge</b> 打开这个网址，点右上角 ⋮ 里的「安装应用」；装过一次之后这个位置会自动变成按钮。</p>`}
+    </section>
+
+    <section class="card">
       <div class="card-h"><div class="card-title">${ic('sun')}主题外观</div></div>
       <div class="theme-grid">
         ${themes.map(t => `<button class="theme-opt" data-act="set-theme" data-v="${t.k}" aria-pressed="${S.settings.theme === t.k}" type="button">
@@ -3204,10 +3395,16 @@ function renderSettings() {
 }
 
 /* ===================== 物资：增改 ===================== */
-function openSupModal(item, catId) {
+function openSupModal(item, catId, scope) {
   const isNew = !item;
-  const d = item || { name: '', spec: '', emoji: '', qty: 1, unit: '包', min: 1, perMonth: 0, expiry: '', opened: '', useAfterOpen: 0, note: '' };
-  const cats = S.supplies.cats;
+  const d = item || { name: '', spec: '', emoji: '', stock: false, qty: 1, unit: '包', min: 1, perMonth: 0, expiry: '', opened: '', useAfterOpen: 0, note: '' };
+  // 新建时按入口过滤分类：物资页不出护肤，护肤页只出护肤；编辑时全给（允许挪）
+  let cats = S.supplies.cats;
+  if (isNew) {
+    const want = scope === 'skin';
+    const filtered = cats.filter(c => isSkincareCat(c) === want);
+    if (filtered.length) cats = filtered;
+  }
   const hit = item ? findSupply(S, item.id) : null;
   const curCat = catId || (hit ? hit.cat.id : (cats[0] || {}).id);
   const dl = item ? daysLeft(item, S.supplies.log) : null;
@@ -3240,6 +3437,17 @@ function openSupModal(item, catId) {
         <select class="select" name="catId">
           ${cats.map(c => `<option value="${c.id}" ${curCat === c.id ? 'selected' : ''}>${esc(c.emoji + ' ' + c.name)}</option>`).join('')}
         </select></div>
+      <div class="switch" style="border-bottom:1px dashed var(--line);margin:0 0 14px">
+        <div class="switch-txt"><strong>这是囤货</strong><span>还没开始用：不算天数、不进补货提醒、自动排到最后</span></div>
+        <input type="hidden" name="stock" value="${d.stock ? '1' : '0'}">
+        <button class="switch-btn" type="button" data-act="toggle-stock" aria-checked="${!!d.stock}" role="switch" aria-label="囤货"></button>
+      </div>
+      ${!isNew ? `<div class="field"><label>在分类里的顺序 <span class="hint">只影响这个分类，囤货永远排在后面</span></label>
+        <div class="data-acts" style="margin:0">
+          <button class="btn" type="button" data-act="sup-up" data-id="${item.id}">↑ 上移</button>
+          <button class="btn" type="button" data-act="sup-down" data-id="${item.id}">↓ 下移</button>
+        </div>
+      </div>` : ''}
       <div class="row-2 keep">
         <div class="field"><label>现在有多少</label>
           <input class="input" name="qty" type="number" min="0" step="1" inputmode="decimal" value="${fmtQty(d.qty)}"></div>
@@ -3273,6 +3481,7 @@ function openSupModal(item, catId) {
         name,
         spec: (fd.spec || '').trim(),
         emoji: (fd.emoji || '').trim(),
+        stock: fd.stock === '1',
         qty: Math.max(0, num(fd.qty)),
         unit: fd.unit || '个',
         min: Math.max(0, num(fd.min)),
@@ -3685,11 +3894,27 @@ const ACTIONS = {
     const h = findSupply(S, el.dataset.id);
     if (!h) return;
     h.item.opened = todayKey();
+    h.item.stock = false;
     h.item.updated = todayKey();
     save(); renderPage();
     showToast(h.item.useAfterOpen ? '已记为今天开封' : '已记为今天开封，记得填「开封后能用多少天」');
   },
-  'skin-add': () => openSupModal(null, 'sc_care'),
+  'toggle-stock': el => {
+    const form = el.closest('form');
+    const inp = form && form.querySelector('input[name="stock"]');
+    const on = el.getAttribute('aria-checked') === 'true';
+    el.setAttribute('aria-checked', on ? 'false' : 'true');
+    if (inp) inp.value = on ? '0' : '1';
+  },
+  'sup-up': el => {
+    if (moveItem(S, el.dataset.id, -1)) { save(); renderPage(); showToast('上移了一位'); }
+    else showToast('已经在最前面了');
+  },
+  'sup-down': el => {
+    if (moveItem(S, el.dataset.id, 1)) { save(); renderPage(); showToast('下移了一位'); }
+    else showToast('已经在最后了');
+  },
+  'skin-add': () => openSupModal(null, 'sc_care', 'skin'),
   'go-supplies': () => go('supplies'),
   'sync-test': async () => {
     readSyncInputs();
@@ -3748,6 +3973,19 @@ const ACTIONS = {
     statsRange = Number(el.dataset.v) || 6;
     renderStats();
   },
+  'install-app': async () => {
+    if (!installPrompt) {
+      showToast('这个浏览器没给安装入口，用 Chrome 打开');
+      return;
+    }
+    installPrompt.prompt();
+    try {
+      const choice = await installPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') showToast('正在安装…');
+    } catch (e) { /* 用户关掉弹框也会走到这里 */ }
+    installPrompt = null;
+    renderPage();
+  },
   'export': () => exportJSON(),
   'export-xlsx': () => exportXLSX(),
   'import': () => { const f = $('#import-file'); if (f) { f.value = ''; f.click(); } },
@@ -3780,14 +4018,14 @@ function bind() {
   if (act) act.addEventListener('click', () => {
     if (page === 'supplies') openSupModal(null, null);
     else if (page === 'wardrobe') openWardModal(null, null);
-    else if (page === 'skin') openSupModal(null, 'sc_care');
+    else if (page === 'skin') openSupModal(null, 'sc_care', 'skin');
   });
 
   const fab = $('#fab');
   if (fab) fab.addEventListener('click', () => {
     if (page === 'supplies') openSupModal(null, null);
     else if (page === 'wardrobe') openWardModal(null, null);
-    else if (page === 'skin') openSupModal(null, 'sc_care');
+    else if (page === 'skin') openSupModal(null, 'sc_care', 'skin');
   });
 
   const file = $('#import-file');
