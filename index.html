@@ -1551,6 +1551,24 @@ body.modal-open{overflow:hidden}
   border:1px solid var(--line);border-radius:999px;padding:3px 10px;
 }
 .mask-rec b{font-weight:600;color:var(--text-3);margin-right:5px;font-variant-numeric:tabular-nums}
+
+/* ---------- 读书页 ---------- */
+.chip-row{display:flex;gap:8px;flex-wrap:wrap}
+.chip.on{border-color:var(--accent-deep);background:var(--accent-soft);color:var(--accent-deep);font-weight:600}
+.star-row{display:flex;gap:2px;align-items:center;min-height:46px}
+.star-btn{font-size:24px;line-height:1;color:var(--line-2);padding:2px 3px;transition:.12s}
+.star-btn.on{color:var(--accent-deep)}
+.book-kind{
+  font-size:10.5px;padding:1px 7px;border-radius:999px;margin-left:7px;
+  font-weight:600;vertical-align:2px;white-space:nowrap;
+}
+.k-love{background:#FBE9EF;color:#A85A75}
+.k-serious{background:#EAF3EE;color:#5E7C6C}
+.k-other{background:var(--surface-3);color:var(--text-3)}
+.book-note{
+  font-size:12px;color:var(--text-3);margin-top:5px;line-height:1.6;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
 .jr-textarea{height:112px;min-height:112px;font-size:14.5px;line-height:1.75;resize:vertical}
 .jr-acts{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
 .jr-count{font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
@@ -1589,8 +1607,8 @@ body.modal-open{overflow:hidden}
   .wg-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
   .empty-card .btn{display:flex;width:100%;margin:0 0 8px}
   /* 五个 tab 了，字和图标收小一点 */
-  .tab{font-size:9.5px;padding:4px 0}
-  .tab .ico{width:19px;height:19px}
+  .tab{font-size:9px;padding:4px 0}
+  .tab .ico{width:18px;height:18px}
 }
 @media(max-width:380px){
   .item-meta{font-size:11px}
@@ -1707,7 +1725,7 @@ body::before{
       <a href="#supplies" class="nav-item" data-nav="supplies"><svg class="ico"><use href="#i-box"/></svg><span>物资</span></a>
       <a href="#wardrobe" class="nav-item" data-nav="wardrobe"><svg class="ico"><use href="#i-shirt"/></svg><span>衣柜</span></a>
       <a href="#skin" class="nav-item" data-nav="skin"><svg class="ico"><use href="#i-drop"/></svg><span>护肤</span></a>
-      <a href="#journal" class="nav-item" data-nav="journal"><svg class="ico"><use href="#i-pen"/></svg><span>感悟</span></a>
+      <a href="#books" class="nav-item" data-nav="books"><svg class="ico"><use href="#i-book"/></svg><span>读书</span></a>
       <a href="#stats" class="nav-item" data-nav="stats"><svg class="ico"><use href="#i-chart"/></svg><span>统计</span></a>
       <a href="#settings" class="nav-item" data-nav="settings"><svg class="ico"><use href="#i-gear"/></svg><span>设置</span></a>
     </nav>
@@ -1737,7 +1755,7 @@ body::before{
       <section class="page" id="page-supplies" data-page="supplies"></section>
       <section class="page" id="page-wardrobe" data-page="wardrobe" hidden></section>
       <section class="page" id="page-skin" data-page="skin" hidden></section>
-      <section class="page" id="page-journal" data-page="journal" hidden></section>
+      <section class="page" id="page-books" data-page="books" hidden></section>
       <section class="page" id="page-stats" data-page="stats" hidden></section>
       <section class="page" id="page-settings" data-page="settings" hidden></section>
     </div>
@@ -1749,7 +1767,7 @@ body::before{
   <a href="#supplies" class="tab" data-nav="supplies"><svg class="ico"><use href="#i-box"/></svg><span>物资</span></a>
   <a href="#wardrobe" class="tab" data-nav="wardrobe"><svg class="ico"><use href="#i-shirt"/></svg><span>衣柜</span></a>
   <a href="#skin" class="tab" data-nav="skin"><svg class="ico"><use href="#i-drop"/></svg><span>护肤</span></a>
-  <a href="#journal" class="tab" data-nav="journal"><svg class="ico"><use href="#i-pen"/></svg><span>感悟</span></a>
+  <a href="#books" class="tab" data-nav="books"><svg class="ico"><use href="#i-book"/></svg><span>读书</span></a>
   <a href="#stats" class="tab" data-nav="stats"><svg class="ico"><use href="#i-chart"/></svg><span>统计</span></a>
 </nav>
 
@@ -1781,6 +1799,7 @@ body::before{
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
     <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.4c3.1 3.6 5.3 6.5 5.3 9.3a5.3 5.3 0 0 1-10.6 0c0-2.8 2.2-5.7 5.3-9.3z"/><path d="M9.6 13.6a2.4 2.4 0 0 0 2.4 2.4"/></symbol>
     <symbol id="i-pen" viewBox="0 0 24 24"><path d="M15.2 4.6a2 2 0 0 1 2.8 0l1.4 1.4a2 2 0 0 1 0 2.8L8.6 19.6 4 20.5l.9-4.6z"/><path d="m14 6.2 3.8 3.8"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></symbol>
   </defs>
 </svg>
 
@@ -1828,6 +1847,8 @@ const UNITS = ['包', '卷', '盒', '瓶', '袋', '条', '支', '块', '片', '�
 const SEASONS = ['四季', '春', '夏', '秋', '冬'];
 const COLORS = ['#E8DCCB', '#F2C4C4', '#C4D9F2', '#C4E8C4', '#E8D4F2', '#F2E2C4', '#D4D4D4', '#2F2F2F'];
 const JOURNAL_MAX = 2000;
+const BOOK_KINDS = ['言情', '正经书', '其他'];
+const BOOK_NOTE_MAX = 3000;
 
 /* ---------- 默认数据 ---------- */
 function defaultData() {
@@ -1841,6 +1862,7 @@ function defaultData() {
       cats: WARDROBE_CATS.map(([id, name, emoji]) => ({ id, name, emoji, items: [] }))
     },
     journal: [],
+    books: [],
     settings: {
       theme: 'petal',
       sync: { url: '', room: '', key: '', on: false, rev: 0 }
@@ -1941,6 +1963,21 @@ function normalize(o) {
       updated: String(e.updated || todayKey())
     }))
     .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+  out.books = (Array.isArray(o.books) ? o.books : [])
+    .filter(b => b && (b.title || b.id))
+    .map(b => ({
+      id: String(b.id || uid('bk')),
+      title: String(b.title || '未命名'),
+      author: String(b.author || ''),
+      kind: BOOK_KINDS.includes(b.kind) ? b.kind : '其他',
+      startDate: isDateStr(b.startDate) ? String(b.startDate) : '',
+      endDate: isDateStr(b.endDate) ? String(b.endDate) : '',
+      pages: Math.max(0, num(b.pages)),
+      rating: Math.min(5, Math.max(0, Math.round(num(b.rating)))),
+      note: String(b.note || '').slice(0, BOOK_NOTE_MAX),
+      updated: String(b.updated || todayKey())
+    }));
 
   const m = o.meta && typeof o.meta === 'object' ? o.meta : {};
   out.meta = {
@@ -2064,17 +2101,21 @@ function sortByExpiry(rows, now) {
 }
 
 /* ---------- 统计 ---------- */
-function supplyTotals(data, now) {
+function supplyTotals(data, now, catFilter) {
   const n = now || new Date();
-  const rows = supplyRows(data);
+  const all = supplyRows(data);
+  const rows = catFilter ? all.filter(r => catFilter(r.cat)) : all;
+  const allowed = new Set(rows.map(r => r.cat.id));
   let low = 0, out = 0;
   rows.forEach(r => {
+    if (r.item.stock) return;              // 囤货不算「该补」
     const s = supplyState(r.item);
     if (s === 'out') out++;
     if (s === 'low' || s === 'out') low++;
   });
   const mp = fmtDate(n).slice(0, 7);
-  const ml = (data.supplies.log || []).filter(l => String(l.date).startsWith(mp) && !l.init);
+  const ml = (data.supplies.log || []).filter(l =>
+    String(l.date).startsWith(mp) && !l.init && (!catFilter || allowed.has(l.catId)));
   return {
     cats: (data.supplies.cats || []).length,
     items: rows.length,
@@ -2089,10 +2130,11 @@ function supplyTotals(data, now) {
    算不出天数时，退回按「是否已到提醒线」判断，不算瞎猜。 */
 const QUEUE_DAYS = 30;
 
-function restockQueue(data, now, withinDays) {
+function restockQueue(data, now, withinDays, catFilter) {
   const limit = withinDays == null ? QUEUE_DAYS : withinDays;
   return supplyRows(data)
     .filter(r => !r.item.stock)          // 囤货还没开始用，不进补货队列
+    .filter(r => !catFilter || catFilter(r.cat))
     .map(r => ({ ...r, dl: daysLeft(r.item, data.supplies.log, now) }))
     .filter(r => r.dl.days !== null ? r.dl.days <= limit : ['out', 'low'].includes(supplyState(r.item)))
     .sort((a, b) => {
@@ -2180,6 +2222,14 @@ function mergeData(base, incoming) {
   out.journal = Array.from(jmap.values())
     .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
 
+  // 读书记录同样按 id 取并集，updated 新的为准
+  const bmap = new Map();
+  (out.books || []).concat(inc.books || []).forEach(b => {
+    const cur = bmap.get(b.id);
+    if (!cur || String(b.updated) > String(cur.updated)) bmap.set(b.id, b);
+  });
+  out.books = Array.from(bmap.values());
+
   out.meta.lastSaved = Date.now();
   return out;
 }
@@ -2229,10 +2279,11 @@ function daysToExpiry(item, now) {
 }
 /* 临期清单：快到期（默认 30 天内）和已经过期的，过期的排最前 */
 const EXPIRY_WARN_DAYS = 30;
-function expiryQueue(data, now, withinDays) {
+function expiryQueue(data, now, withinDays, catFilter) {
   const limit = withinDays == null ? EXPIRY_WARN_DAYS : withinDays;
   const n = now || new Date();
   return supplyRows(data)
+    .filter(r => !catFilter || catFilter(r.cat))
     .map(r => ({ ...r, ex: daysToExpiry(r.item, n) }))
     .filter(r => r.ex !== null && r.ex <= limit)
     .sort((a, b) => a.ex - b.ex);
@@ -2384,6 +2435,36 @@ function maskStats(data, now) {
   return { types, pieces, lastExpiry, daysLeft, needPerWeek, used7, used30, weeklyRate, willLeft, say, recent };
 }
 
+/* ---------- 读书日记 ---------- */
+/* 排序：在读的在前（按开始日新的先），读完的在后（按读完日新的先） */
+function bookList(data) {
+  const arr = (data.books || []).slice();
+  const reading = arr.filter(b => !b.endDate)
+    .sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
+  const done = arr.filter(b => b.endDate)
+    .sort((a, b) => String(b.endDate).localeCompare(String(a.endDate)));
+  return reading.concat(done);
+}
+/* 从开始到读完用了几天（含头尾） */
+function bookDays(b) {
+  if (!b || !b.startDate || !b.endDate) return null;
+  const d = diffDays(b.endDate, b.startDate) + 1;
+  return d > 0 ? d : 1;
+}
+function bookStats(data, now) {
+  const n = now || new Date();
+  const year = String(n.getFullYear());
+  const all = data.books || [];
+  const done = all.filter(b => b.endDate);
+  const thisYear = done.filter(b => String(b.endDate).startsWith(year));
+  const reading = all.filter(b => !b.endDate);
+  const days = thisYear.map(bookDays).filter(d => d !== null);
+  const avgDays = days.length ? days.reduce((a, d) => a + d, 0) / days.length : null;
+  const byKind = {};
+  thisYear.forEach(b => { const k = b.kind || '其他'; byKind[k] = (byKind[k] || 0) + 1; });
+  return { total: all.length, done: done.length, thisYear: thisYear.length, reading: reading.length, avgDays, byKind };
+}
+
 /* ---------- 测试出口 ---------- */
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
@@ -2395,6 +2476,7 @@ if (typeof module !== 'undefined' && module.exports) {
     isDateStr, itemExpiry, daysToExpiry, expiryQueue,
     monthKeyOf, monthStats, lastMonths,
     JOURNAL_MAX, journalList, addJournal, journalOn, shiftMonths, recapDates,
+    BOOK_KINDS, BOOK_NOTE_MAX, bookList, bookDays, bookStats,
     MASK_RE, isMaskItem, maskStats,
     supplyTotals, restockQueue, wardrobeRows, findWardrobe, wardrobeTotals,
     mergeData, toJSON, fromJSON, toCode, fromCode
@@ -2619,7 +2701,7 @@ const PAGES = {
   supplies: { title: '物资', sub: '家里还剩多少，大概什么时候该补' },
   wardrobe: { title: '衣柜', sub: '一共有多少件，心里有个数' },
   skin: { title: '护肤', sub: '开封了多久，还剩多少天' },
-  journal: { title: '感悟', sub: '每天写一点，过一年再回头看' },
+  books: { title: '读书', sub: '读过什么、用了几天、什么感受' },
   stats: { title: '统计', sub: '每个月用了多少、补了多少' },
   settings: { title: '设置', sub: '主题、备份和同步' }
 };
@@ -2850,20 +2932,21 @@ function renderPage() {
     if (page === 'supplies') { act.hidden = false; act.innerHTML = ic('plus') + '添加物资'; }
     else if (page === 'wardrobe') { act.hidden = false; act.innerHTML = ic('plus') + '添加衣服'; }
     else if (page === 'skin') { act.hidden = false; act.innerHTML = ic('plus') + '添加护肤品'; }
+    else if (page === 'books') { act.hidden = false; act.innerHTML = ic('plus') + '记一本'; }
     else act.hidden = true;
   }
   const fab = $('#fab');
-  const hasFab = page === 'supplies' || page === 'wardrobe' || page === 'skin';
+  const hasFab = page === 'supplies' || page === 'wardrobe' || page === 'skin' || page === 'books';
   document.body.classList.toggle('no-fab', !hasFab);
   if (fab) {
     fab.hidden = !hasFab;
-    fab.setAttribute('aria-label', page === 'wardrobe' ? '添加衣服' : (page === 'skin' ? '添加护肤品' : '添加物资'));
+    fab.setAttribute('aria-label', page === 'wardrobe' ? '添加衣服' : (page === 'skin' ? '添加护肤品' : (page === 'books' ? '记一本书' : '添加物资')));
   }
 
   if (page === 'supplies') renderSupplies();
   else if (page === 'wardrobe') renderWardrobe();
   else if (page === 'skin') renderSkin();
-  else if (page === 'journal') renderJournal();
+  else if (page === 'books') renderBooks();
   else if (page === 'stats') renderStats();
   else renderSettings();
 }
@@ -2935,9 +3018,10 @@ function catCard(c) {
 }
 
 function renderSupplies() {
-  const t = supplyTotals(S);
-  const queue = restockQueue(S);
-  const expiring = expiryQueue(S);
+  const notSkin = c => !isSkincareCat(c);   // 物资页只管非护肤的，护肤在护肤页
+  const t = supplyTotals(S, null, notSkin);
+  const queue = restockQueue(S, null, null, notSkin);
+  const expiring = expiryQueue(S, null, null, notSkin);
   const QUEUE_SHOW = 6;
 
   const expiryHTML = expiring.length ? `<section class="card sup-queue exp-queue">
@@ -3207,99 +3291,121 @@ function renderSkin() {
     </section>`;
 }
 
-/* ===================== 感悟页 ===================== */
-const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-function jrDateLabel(date) {
-  const d = parseDate(date);
-  return `${d.getMonth() + 1}月${d.getDate()}日 ${WD[d.getDay()]}`;
+/* ===================== 读书页 ===================== */
+const KIND_CLS = { '言情': 'k-love', '正经书': 'k-serious', '其他': 'k-other' };
+function starsOf(n) {
+  const v = Math.max(0, Math.min(5, Math.round(num(n))));
+  return '★★★★★'.slice(0, v) + '☆☆☆☆☆'.slice(0, 5 - v);
+}
+function bookRow(b) {
+  const done = !!b.endDate;
+  const days = done ? bookDays(b) : bookDays({ startDate: b.startDate, endDate: todayKey() });
+  const bits = [];
+  if (b.author) bits.push(esc(b.author));
+  if (done) bits.push(`${esc(b.startDate || '?')} → ${esc(b.endDate)}`);
+  else bits.push(`${esc(b.startDate || '?')} 开始 · 读了 ${days || 0} 天`);
+  if (done && days) bits.push(`${days} 天读完`);
+  if (b.pages) bits.push(`${fmtQty(b.pages)} 页`);
+  if (b.rating) bits.push(starsOf(b.rating));
+  return `<div class="item-row book-row" data-act="book-edit" data-id="${b.id}">
+    <div class="item-ico">📖</div>
+    <div class="item-main">
+      <div class="item-name">${esc(b.title)}<span class="book-kind ${KIND_CLS[b.kind] || 'k-other'}">${esc(b.kind || '其他')}</span></div>
+      <div class="item-meta">${bits.join(' · ')}</div>
+      ${b.note ? `<div class="book-note">${esc(b.note)}</div>` : ''}
+    </div>
+  </div>`;
 }
 
-function renderJournal() {
-  const today = todayKey();
-  const todayEntries = journalOn(S, today);
-  const recaps = recapDates();
-  const all = journalList(S);
+function renderBooks() {
+  const st = bookStats(S);
+  const list = bookList(S);
+  const reading = list.filter(b => !b.endDate);
+  const done = list.filter(b => b.endDate);
+  const kindLine = BOOK_KINDS.filter(k => st.byKind[k]).map(k => `${k} ${st.byKind[k]}`).join(' · ');
 
-  const groups = [];
-  const byDate = {};
-  all.forEach(e => {
-    if (!byDate[e.date]) { byDate[e.date] = []; groups.push(e.date); }
-    byDate[e.date].push(e);
-  });
-
-  const writeCard = `<section class="card jr-write">
-    <div class="card-h">
-      <div class="card-title">${ic('pen')}今天 <span class="card-sub">${jrDateLabel(today)}</span></div>
-    </div>
-    <textarea id="jr-input" class="input jr-textarea" maxlength="${JOURNAL_MAX}" rows="4"
-      placeholder="上班路上想到的、忽然想明白的，随手一句就行"></textarea>
-    <div class="jr-acts">
-      <span class="jr-count" id="jr-count">0 / ${JOURNAL_MAX}</span>
-      <button class="btn btn-primary" data-act="journal-save" type="button">记下来</button>
-    </div>
-    ${todayEntries.length ? `<div class="jr-today">${todayEntries.map(e =>
-      `<div class="jr-today-item" data-act="journal-open" data-id="${e.id}">
-        <span class="jr-time">${e.time}</span><span class="jr-today-text">${esc(e.text)}</span>
-      </div>`).join('')}</div>` : ''}
-  </section>`;
-
-  const recapCard = `<section class="card">
-    <div class="card-h"><div class="card-title">${ic('clock')}回头看</div></div>
-    ${recaps.map(r => {
-      const list = journalOn(S, r.date);
-      // 三年前、五年前只在真有内容时出现，不空占地方
-      if (r.years >= 3 && !list.length) return '';
-      return `<div class="jr-recap-row">
-        <div class="jr-recap-h"><b>${r.label}</b><span>${jrDateLabel(r.date)}</span></div>
-        ${list.length
-          ? list.map(e => `<p class="jr-recap-text">${esc(e.text)}</p>`).join('')
-          : `<p class="jr-recap-empty">那天没写。</p>`}
-      </div>`;
-    }).join('')}
-  </section>`;
-
-  const historyCard = groups.length ? `<section class="card">
-    <div class="card-h"><div class="card-title">${ic('clock')}以前写的 <span class="card-sub">${all.length} 条</span></div></div>
-    ${groups.map(date => `<div class="jr-day">
-      <div class="jr-day-h">${jrDateLabel(date)}${date === today ? ' · 今天' : ''}</div>
-      ${byDate[date].map(e => `<div class="jr-entry" data-act="journal-open" data-id="${e.id}">
-        <span class="jr-time">${e.time}</span>
-        <span class="jr-text">${esc(e.text)}</span>
-      </div>`).join('')}
-    </div>`).join('')}
+  const sec = (title, arr, extra) => arr.length ? `<section class="card">
+    <div class="card-h"><div class="card-title">${esc(title)} <span class="card-sub">${arr.length} 本${extra || ''}</span></div></div>
+    <div class="item-list">${arr.map(bookRow).join('')}</div>
   </section>` : '';
 
-  const empty = !all.length ? `<section class="card empty-card">
-    <p class="empty-title">还没有写过</p>
-    <p class="empty-hint">每天一句话就够。明年这时候，这里会长出「去年今天你在想什么」。</p>
-  </section>` : '';
-
-  $('#page-journal').innerHTML = writeCard + recapCard + empty + historyCard;
-
-  const ta = $('#jr-input');
-  if (ta) {
-    ta.addEventListener('input', () => {
-      const c = $('#jr-count');
-      if (c) c.textContent = ta.value.length + ' / ' + JOURNAL_MAX;
-    });
-  }
+  $('#page-books').innerHTML = `
+    <div class="stat-strip">
+      <div class="stat"><div class="v">${st.thisYear}</div><div class="k">今年读完</div></div>
+      <div class="stat"><div class="v">${st.reading}</div><div class="k">正在读</div></div>
+      <div class="stat"><div class="v">${st.avgDays !== null ? Math.round(st.avgDays) : '—'}</div><div class="k">平均几天一本</div></div>
+    </div>
+    ${kindLine ? `<p class="sm-note" style="margin:-4px 2px 12px">今年读完的：${esc(kindLine)}</p>` : ''}
+    ${list.length === 0 ? `<section class="card empty-card">
+      <p class="empty-title">还没有读书记录</p>
+      <p class="empty-hint">记下书名、开始和结束的日期，就会自动算出用了几天。读完写两句感受，过一年回来翻很有意思。</p>
+      <button class="btn btn-primary" data-act="book-add" type="button">${ic('plus')}记第一本</button>
+    </section>` : ''}
+    ${sec('正在读', reading)}
+    ${sec('读完了', done)}
+  `;
 }
 
-/* 打开一条旧的感悟 */
-function openJournal(entry) {
+function openBookModal(book) {
+  const isNew = !book;
+  const d = book || {
+    title: '', author: '', kind: '言情', startDate: todayKey(), endDate: '',
+    pages: 0, rating: 0, note: ''
+  };
   openModal({
-    title: '这条感悟',
-    sub: jrDateLabel(entry.date) + ' ' + entry.time,
-    submitText: '保存',
-    footer: `<button type="button" class="btn btn-danger" data-act="journal-del" data-id="${entry.id}">${ic('trash')}删除</button>
-       <button type="submit" class="btn btn-primary">保存</button>`,
-    body: `<div class="field"><textarea class="input jr-textarea" name="text" rows="6" maxlength="${JOURNAL_MAX}">${esc(entry.text)}</textarea></div>`,
+    title: isNew ? '记一本书' : '编辑这本书',
+    sub: isNew ? '读完再回来填结束日期，会自动算出用了几天' : (bookDays(d) ? `从开始到读完用了 ${bookDays(d)} 天` : ''),
+    submitText: isNew ? '添加' : '保存',
+    footer: isNew ? null
+      : `<button type="button" class="btn btn-danger" data-act="book-del" data-id="${book.id}">${ic('trash')}删除</button>
+         <button type="submit" class="btn btn-primary">保存</button>`,
+    body: `
+      <div class="field"><label>书名</label>
+        <input class="input" name="title" maxlength="60" value="${esc(d.title)}" placeholder="比如：某某某的某某" required></div>
+      <div class="field"><label>作者 <span class="hint">选填</span></label>
+        <input class="input" name="author" maxlength="30" value="${esc(d.author || '')}"></div>
+      <div class="field"><label>类型</label>
+        <div class="chip-row">
+          ${BOOK_KINDS.map(k => `<button type="button" class="chip${d.kind === k ? ' on' : ''}" data-act="book-kind" data-v="${esc(k)}">${esc(k)}</button>`).join('')}
+          <input type="hidden" name="kind" value="${esc(d.kind || '其他')}">
+        </div>
+      </div>
+      <div class="row-2 keep">
+        <div class="field"><label>开始日期</label>
+          <input class="input" name="startDate" type="date" value="${esc(d.startDate || '')}"></div>
+        <div class="field"><label>读完日期 <span class="hint">在读就空着</span></label>
+          <input class="input" name="endDate" type="date" value="${esc(d.endDate || '')}"></div>
+      </div>
+      <div class="row-2 keep">
+        <div class="field"><label>页数 <span class="hint">选填</span></label>
+          <input class="input" name="pages" type="number" min="0" step="1" inputmode="numeric" value="${d.pages ? fmtQty(d.pages) : ''}"></div>
+        <div class="field"><label>评分 <span class="hint">点一下选</span></label>
+          <div class="star-row">
+            ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star-btn${n <= num(d.rating) ? ' on' : ''}" data-act="book-rate" data-v="${n}">★</button>`).join('')}
+            <input type="hidden" name="rating" value="${num(d.rating)}">
+          </div>
+        </div>
+      </div>
+      <div class="field"><label>感受 <span class="hint">读完写两句</span></label>
+        <textarea class="input jr-textarea" name="note" rows="5" maxlength="${BOOK_NOTE_MAX}" placeholder="哪里好看、哪里不行、记住了哪句">${esc(d.note || '')}</textarea></div>`,
     onSubmit: fd => {
-      const t = String(fd.text || '').trim();
-      if (!t) { showToast('空的就删掉吧'); return; }
-      entry.text = t.slice(0, JOURNAL_MAX);
-      entry.updated = todayKey();
-      save(); closeModal(); renderPage(); showToast('已更新');
+      const title = String(fd.title || '').trim();
+      if (!title) { showToast('书名填一下'); return; }
+      const payload = {
+        title,
+        author: String(fd.author || '').trim(),
+        kind: BOOK_KINDS.includes(fd.kind) ? fd.kind : '其他',
+        startDate: isDateStr(fd.startDate) ? String(fd.startDate) : '',
+        endDate: isDateStr(fd.endDate) ? String(fd.endDate) : '',
+        pages: Math.max(0, num(fd.pages)),
+        rating: Math.min(5, Math.max(0, Math.round(num(fd.rating)))),
+        note: String(fd.note || '').trim().slice(0, BOOK_NOTE_MAX),
+        updated: todayKey()
+      };
+      if (isNew) S.books.unshift(Object.assign({ id: uid('bk') }, payload));
+      else Object.assign(book, payload);
+      save(); closeModal(); renderPage();
+      showToast(isNew ? '记下了' : '已保存');
     }
   });
 }
@@ -3372,7 +3478,7 @@ function renderSettings() {
         <button class="btn" data-act="import" type="button">${ic('upload')}导入 JSON</button>
         <button class="btn" data-act="export-xlsx" type="button">${ic('download')}导出 Excel</button>
       </div>
-      <p class="sm-note">JSON 能原样导回本 app；Excel 是五个工作表（物资 / 衣柜 / 感悟 / 变动记录 / 说明），给长期存档和换工具用。</p>
+      <p class="sm-note">JSON 能原样导回本 app；Excel 是多个工作表（物资 / 衣柜 / 读书 / 变动记录 / 说明），给长期存档和换工具用。</p>
       <div class="data-acts">
         <button class="btn" data-act="code-copy" type="button">${ic('upload')}复制同步码</button>
         <button class="btn" data-act="code-open" type="button">${ic('download')}输入同步码</button>
@@ -3639,6 +3745,11 @@ function exportXLSX() {
   const jr = [['日期', '时间', '内容']];
   journalList(S).forEach(e => jr.push([e.date, e.time, e.text]));
 
+  const bk = [['书名', '作者', '类型', '开始日期', '读完日期', '用了几天', '页数', '评分', '感受']];
+  bookList(S).forEach(b => {
+    bk.push([b.title, b.author || '', b.kind || '', b.startDate || '', b.endDate || '', bookDays(b) || '', num(b.pages), num(b.rating), b.note || '']);
+  });
+
   const log = [['日期', '时间', '分类', '物品', '变化', '备注']];
   (S.supplies.log || []).forEach(l => {
     log.push([l.date, l.time, l.catName || '', l.itemName || '', num(l.delta), l.note || '']);
@@ -3649,19 +3760,22 @@ function exportXLSX() {
     ['导出时间', new Date().toLocaleString('zh-CN')],
     ['物资', supplyRows(S).length + ' 样'],
     ['衣服', wardrobeRows(S).length + ' 款 / ' + wardrobeTotals(S).pieces + ' 件'],
-    ['感悟', journalList(S).length + ' 条'],
+    ['读书记录', bookList(S).length + ' 本'],
     ['变动记录', (S.supplies.log || []).length + ' 条'],
-    ['说明', '由「物资 · 衣柜 · 护肤 · 感悟」导出。JSON 备份能原样导回，Excel 用于长期存档和换到别的工具。']
+    ['说明', '由「生活台账」导出。JSON 备份能原样导回，Excel 用于长期存档和换到别的工具。']
   ];
+  if (journalList(S).length) info.splice(4, 0, ['感悟', journalList(S).length + ' 条']);
 
   try {
-    const bytes = buildXlsx([
+    const sheets = [
       { name: '物资', rows: sup },
-      { name: '衣柜', rows: ward },
-      { name: '感悟', rows: jr },
-      { name: '变动记录', rows: log },
-      { name: '说明', rows: info }
-    ]);
+      { name: '衣柜', rows: ward }
+    ];
+    if (journalList(S).length) sheets.push({ name: '感悟', rows: jr });
+    sheets.push({ name: '读书', rows: bk });
+    sheets.push({ name: '变动记录', rows: log });
+    sheets.push({ name: '说明', rows: info });
+    const bytes = buildXlsx(sheets);
     downloadBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
       `物资衣柜-${todayKey()}.xlsx`);
     showToast('Excel 已导出');
@@ -3945,29 +4059,38 @@ const ACTIONS = {
       showToast('同步已关闭');
     }
   },
-  'journal-save': () => {
-    const ta = $('#jr-input');
-    if (!ta) return;
-    const e = addJournal(S, ta.value);
-    if (!e) { showToast('先写点什么'); return; }
-    save(); renderPage(); showToast('记下了');
+  'book-add': () => openBookModal(null),
+  'book-edit': el => {
+    const b = (S.books || []).find(x => x.id === el.dataset.id);
+    if (b) openBookModal(b);
   },
-  'journal-open': el => {
-    const e = journalList(S).find(x => x.id === el.dataset.id);
-    if (e) openJournal(e);
-  },
-  'journal-del': el => {
+  'book-del': el => {
     const id = el.dataset.id;
     openModal({
-      title: '删掉这条？',
+      title: '删掉这本书的记录？',
       submitText: '删除',
       danger: true,
       body: `<p class="sm-note">删掉之后就找不回来了。</p>`,
       onSubmit: () => {
-        S.journal = S.journal.filter(x => x.id !== id);
+        S.books = (S.books || []).filter(x => x.id !== id);
         closeModal(); save(); renderPage(); showToast('已删除');
       }
     });
+  },
+  'book-kind': el => {
+    const form = el.closest('form');
+    const inp = form && form.querySelector('input[name="kind"]');
+    if (inp) inp.value = el.dataset.v;
+    $$('[data-act="book-kind"]', form).forEach(x => x.classList.toggle('on', x === el));
+  },
+  'book-rate': el => {
+    const form = el.closest('form');
+    const inp = form && form.querySelector('input[name="rating"]');
+    const v = Number(el.dataset.v) || 0;
+    const cur = Number(inp && inp.value) || 0;
+    const next = cur === v ? 0 : v;
+    if (inp) inp.value = String(next);
+    $$('.star-btn', form).forEach(x => x.classList.toggle('on', Number(x.dataset.v) <= next));
   },
   'stats-range': el => {
     statsRange = Number(el.dataset.v) || 6;
@@ -4019,6 +4142,7 @@ function bind() {
     if (page === 'supplies') openSupModal(null, null);
     else if (page === 'wardrobe') openWardModal(null, null);
     else if (page === 'skin') openSupModal(null, 'sc_care', 'skin');
+    else if (page === 'books') openBookModal(null);
   });
 
   const fab = $('#fab');
@@ -4026,6 +4150,7 @@ function bind() {
     if (page === 'supplies') openSupModal(null, null);
     else if (page === 'wardrobe') openWardModal(null, null);
     else if (page === 'skin') openSupModal(null, 'sc_care', 'skin');
+    else if (page === 'books') openBookModal(null);
   });
 
   const file = $('#import-file');
